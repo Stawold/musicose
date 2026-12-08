@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-label="Client Test">
+  <rect width="240" height="120" rx="14" fill="#FFF8E7"/>
+  <circle cx="62" cy="60" r="36" fill="#FF7A00"/>
+  <path d="M62 24a36 36 0 0 1 0 72z" fill="#00C2A8"/>
+  <rect x="116" y="30" width="96" height="14" rx="7" fill="#0B3D2E"/>
+  <rect x="116" y="53" width="70" height="14" rx="7" fill="#0B3D2E" opacity=".75"/>
+  <rect x="116" y="76" width="84" height="14" rx="7" fill="#0B3D2E" opacity=".5"/>
+</svg>
