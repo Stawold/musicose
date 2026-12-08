@@ -223,8 +223,8 @@ export const progressForIndex = (songIndex) => {
 };
 
 // ── Lien d'invitation (QR code) ────────────────────────────────
-export const joinUrl = (origin, pathname, code) =>
-  `${origin}${pathname || '/'}?join=${encodeURIComponent(String(code).trim().toUpperCase())}`;
+export const joinUrl = (origin, pathname, code, brandId) =>
+  `${origin}${pathname || '/'}?join=${encodeURIComponent(String(code).trim().toUpperCase())}${brandId && brandId !== 'ose' ? `&brand=${encodeURIComponent(brandId)}` : ''}`;
 
 // Code de partie contenu dans une URL (?join=OSE-XXXX), ou null s'il est absent ou invalide
 export const parseJoinCode = (search) => {
@@ -240,3 +240,23 @@ export const PLAYER_COLORS = ['#FFC933', '#FF5A4E', '#FF2E93', '#00E5FF', '#8FB0
 export const DEFAULT_PLAYER_COLOR = PLAYER_COLORS[0];
 // Couleur valide de la palette, sinon couleur par défaut (le message vient d'un téléphone : on ne lui fait pas confiance)
 export const normalizePlayerColor = (c) => (PLAYER_COLORS.includes(c) ? c : DEFAULT_PLAYER_COLOR);
+
+// ── Habillage ──────────────────────────────────────────────────
+// Identifiant d'habillage contenu dans une URL (?brand=client-test), ou null
+export const parseBrandParam = (search) => {
+  const b = new URLSearchParams(search).get('brand');
+  return b && /^[a-z0-9-]{1,40}$/.test(b) ? b : null;
+};
+
+// Couleur de joueur reçue d'un téléphone, ramenée à la palette de l'habillage de la session.
+// - déjà dans la palette : conservée
+// - sinon, si elle vient d'une autre palette connue (ex. choisie sur l'écran de connexion Ose) : même rang dans la palette
+// - sinon : première couleur de la palette
+export const mapPlayerColor = (color, palette, knownPalettes = [PLAYER_COLORS]) => {
+  if (palette.includes(color)) return color;
+  for (const p of knownPalettes) {
+    const i = p.indexOf(color);
+    if (i !== -1) return palette[i % palette.length];
+  }
+  return palette[0];
+};

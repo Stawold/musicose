@@ -15,4 +15,4 @@ export const TIPS = [
   "ÉCOUTE BIEN : LE PRÉSENTATEUR NE RÉPÈTE JAMAIS (SAUF QUAND IL A OUBLIÉ)",
 ];
 
-export const tipsText = (code) => TIPS.map(t => t.replace('{code}', code || 'LE CODE AFFICHÉ')).join('   ✦   ');
+export const tipsText = (code, tips = TIPS) => tips.map(t => t.replace('{code}', code || 'LE CODE AFFICHÉ')).join('   ✦   ');
