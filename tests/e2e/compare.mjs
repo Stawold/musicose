@@ -1,6 +1,6 @@
 // Compare deux dossiers de captures (voir visual.mjs) et signale toute différence d'apparence.
 // Usage : node tests/e2e/compare.mjs dossierAvant dossierApres [dossierDiff] [seuil]
-//   seuil = part maximale de pixels différents par image (défaut 0 : identiques au pixel près)
+//   seuil = part maximale de pixels différents par image (défaut 0,0001 = 0,01 %)
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
@@ -8,7 +8,7 @@ import pixelmatch from 'pixelmatch';
 
 const [dirA, dirB, dirDiff, maxArg] = process.argv.slice(2);
 if (!dirA || !dirB) { console.error('Usage : node tests/e2e/compare.mjs avant apres [dossierDiff] [seuil]'); process.exit(2); }
-const maxRatio = Number(maxArg ?? 0);
+const maxRatio = Number(maxArg ?? 0.0001);   // 0,01 % : absorbe les temps de réponse affichés (podium des plus rapides)
 if (dirDiff) fs.mkdirSync(dirDiff, { recursive: true });
 
 const names = fs.readdirSync(dirA).filter(f => f.endsWith('.png')).sort();
