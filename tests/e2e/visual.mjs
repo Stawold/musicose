@@ -76,8 +76,8 @@ try {
     const go = host.getByRole('button', { name: /COMMENCER|CONTINUER|VALIDER/i });
     if (await go.count()) await go.first().click();
   }
-  const codeText = await host.locator('text=/CODE · OSE-/').first().textContent();
-  const CODE = codeText.match(/OSE-\w+/)[0];
+  const codeText = await host.locator('text=/CODE · [A-Z]{3}-/').first().textContent();
+  const CODE = codeText.match(/[A-Z]{3}-\w+/)[0];
   console.log(`Partie ${CODE} (habillage : ${BRAND})`);
   await host.waitForSelector('text=/CHANSON 1\\/15/');
 

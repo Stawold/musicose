@@ -12,5 +12,12 @@ export const BRANDS = Object.fromEntries(DEFS.map(d => [d.id, resolveBrand(d)]))
 // Identifiant inconnu ou absent : Ose
 export const getBrand = (id) => BRANDS[id] || BRANDS[DEFAULT_BRAND_ID];
 
+// Habillage annoncé par le préfixe du code (BYR-XXXX) ; null pour OSE-XXXX (ou inconnu)
+export const brandIdFromCode = (code) => {
+  const p = String(code || '').trim().toUpperCase().slice(0, 3);
+  const d = DEFS.find(x => x.codePrefix && x.codePrefix !== 'OSE' && x.codePrefix === p);
+  return d ? d.id : null;
+};
+
 // Pour la régie : question « Pour qui ? »
 export const listBrands = () => DEFS.map(d => ({ id: d.id, label: d.label || d.name }));

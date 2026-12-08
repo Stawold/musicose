@@ -11,6 +11,7 @@ import MicIcon from "./components/MicIcon";
 import { ScreenJoin, ScreenWaiting, ScreenGame, ScreenSent, ScreenReveal, ScreenRanking, ScreenPodium } from "./components/PhoneScreens";
 import useWakeLock from "./useWakeLock";
 import { BrandProvider, useBrand } from "./brands/BrandProvider";
+import { brandIdFromCode } from "./brands/index.js";
 
 const generateSessionId = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
@@ -80,6 +81,12 @@ function PlayerScreen({ onResetMode, setBrandId }) {
   const [lobbyPlayers, setLobbyPlayers] = useState([]);   // joueurs connectés { pseudo, color } (écran d'attente)
   const [status, setStatus] = useState(null);             // { answered, total, alive } : « 4 ont déjà répondu », « 11/16 en lice »
   const [lastPoints, setLastPoints] = useState(0);        // points gagnés sur la chanson
+
+  // Un code BYR-XXXX tapé à la main annonce déjà l'habillage
+  useEffect(() => {
+    const b = brandIdFromCode(codeInput);
+    if (b) setBrandId(b);
+  }, [codeInput]);
 
   // La couleur choisie suit la palette de l'habillage (même rang quand on change d'habillage)
   useEffect(() => {

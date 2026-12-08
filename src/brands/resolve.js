@@ -33,7 +33,10 @@ export function resolveBrand(def) {
     phone,
     mics: def.mics || d.mics,
     playerColors: def.playerColors || d.playerColors,
-    result: RESULT_COLORS,
+    result: { ...RESULT_COLORS, ...(def.result || {}) },
+    codePrefix: def.codePrefix || 'OSE',
+    lobbyWordmark: def.lobbyWordmark || wordmark,
+    tagline: def.tagline || (def.poweredBy ? `& ${def.poweredBy}` : null),
     tips: def.tips || null,
   };
 }

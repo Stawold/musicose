@@ -16,9 +16,10 @@ const TEKTUR = "var(--brand-font-display, 'Tektur', 'Impact', sans-serif)";
 const MONO = "var(--brand-font-mono, 'DM Mono', ui-monospace, monospace)";
 
 // Nom de la structure (+ « & Music'Ose ») et code de la partie, en haut à droite de chaque écran
-function BrandLine({ code }) {
+function BrandLine({ code, lobby }) {
   const B = useBrand();
-  return <span style={{ maxWidth: 560, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{code ? `${B.wordmark} · ${code}` : B.wordmark}</span>;
+  const name = lobby ? B.lobbyWordmark : B.wordmark;
+  return <span style={{ maxWidth: 560, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{code ? `${name} · ${code}` : name}</span>;
 }
 
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -224,7 +225,7 @@ export function ScreenRound({ code, round, remaining, total, answers, players, p
       </Bar>
 
       <div style={{ position: 'absolute', left: quiz ? 36 : 48, top: quiz ? 84 : 90, font: `italic 800 ${quiz ? 40 : 64}px/.95 ${TEKTUR}`, textShadow: `${quiz ? 3 : 4}px ${quiz ? 3 : 4}px 0 ${m.a}`, whiteSpace: 'nowrap' }}>
-        {m.t1}<br />{m.t2}
+        {m.t1}<br />{m.t2}{m.sub && <>{' '}<span data-round-sub style={{ fontSize: '.35em', textShadow: 'none', letterSpacing: '.06em', fontWeight: 500 }}>{m.sub}</span></>}
       </div>
 
       {/* Décompte : positions fixes, le « S » et les réponses ne bougent jamais d'un chiffre à l'autre */}
@@ -327,7 +328,7 @@ export function ScreenTransition({ round, code }) {
       </Bar>
       <div style={{ position: 'absolute', left: 70, top: 84, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="ge-pop" style={{ font: `italic 800 150px/.8 ${TEKTUR}`, color: round === 4 ? m.a : m.b, transformOrigin: 'left bottom' }}>{pad2(round)}</div>
-        <div className="ge-lift" style={{ font: `italic 800 96px/.9 ${TEKTUR}`, textShadow: `6px 6px 0 ${m.a}`, whiteSpace: 'nowrap' }}>{m.t1}<br />{m.t2}</div>
+        <div className="ge-lift" style={{ font: `italic 800 96px/.9 ${TEKTUR}`, textShadow: `6px 6px 0 ${m.a}`, whiteSpace: 'nowrap' }}>{m.t1}<br />{m.t2}{m.sub && <>{' '}<span data-round-sub style={{ fontSize: '.35em', textShadow: 'none', letterSpacing: '.06em', fontWeight: 500 }}>{m.sub}</span></>}</div>
       </div>
       <div style={{ position: 'absolute', left: 70, top: 408, display: 'flex', gap: 14 }}>
         {m.tiles.map((t, i) => <RuleTile key={t.l} m={m} t={t} i={i} n={m.tiles.length} />)}
@@ -511,7 +512,7 @@ export function ScreenLobby({ code, players }) {
   return (
     <Stage m={m}>
       <GridFloor m={m} top={470} height={400} scroll />
-      <Bar m={m} top><span>SALLE OUVERTE</span><BrandLine /></Bar>
+      <Bar m={m} top><span>SALLE OUVERTE</span><BrandLine lobby /></Bar>
 
       <div style={{ position: 'absolute', left: 48, top: 84 }}>
         <div style={{ font: `500 18px ${MONO}`, letterSpacing: '.3em', marginBottom: 8 }}>BLIND TEST LIVE</div>

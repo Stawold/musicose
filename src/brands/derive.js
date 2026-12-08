@@ -4,8 +4,8 @@
 // seules les couleurs changent. Chaque valeur déduite peut être remplacée à la main dans le fichier de la structure.
 import { alpha, mix, textOn, rotateHue } from './color.js';
 
-export function deriveColors({ bg, fg, primary, secondary }) {
-  const tertiary = rotateHue(secondary, 150);
+export function deriveColors({ bg, fg, primary, secondary, tertiary: tertiaryColor }) {
+  const tertiary = tertiaryColor || rotateHue(secondary, 150);
   const dark = (t) => mix(bg, '#000000', t);
   const muted = mix(fg, bg, 0.55);
 

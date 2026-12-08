@@ -234,7 +234,7 @@ test('micros : 4 couleurs différentes, lettres A à D (mêmes couleurs sur tél
 });
 
 test('version affichée', () => {
-  assert.equal(APP_VERSION, 'V.3.0');
+  assert.equal(APP_VERSION, 'V.3.2');
 });
 
 test('couleurs des joueurs : palette de 8 couleurs distinctes, valeur inconnue = couleur par défaut', () => {

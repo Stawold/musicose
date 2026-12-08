@@ -33,9 +33,12 @@ function Header({ t, right }) {
   return (
     <div style={{ padding: '22px 20px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${t.b}` }}>
       {B.poweredBy ? (
-        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: 220 }}>
-          <span style={{ font: `italic 800 20px/1.05 ${TEKTUR}`, color: t.a, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{B.shortName}</span>
-          <span style={{ font: `500 9px ${MONO}`, letterSpacing: '.2em', opacity: 0.8 }}>& {B.poweredBy}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, maxWidth: 240 }}>
+          {B.logo.emblem && <img data-brand-logo src={B.logo.emblem} alt={B.logo.alt || B.name} style={{ width: 38, height: 38, borderRadius: 8, flex: '0 0 auto', display: 'block' }} />}
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <span style={{ font: `italic 800 20px/1.05 ${TEKTUR}`, color: t.a, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{B.shortName}</span>
+            <span style={{ font: `500 9px ${MONO}`, letterSpacing: '.2em', opacity: 0.8, whiteSpace: 'nowrap' }}>{B.tagline}</span>
+          </span>
         </span>
       ) : (
         <span style={{ font: `italic 800 20px ${TEKTUR}`, color: t.a }}>{B.wordmark}</span>
@@ -258,7 +261,7 @@ export function ScreenGame({
       <Scene t={t} height="clamp(190px, 31dvh, 270px)" sunSize={190} sunTop={26} sunOp={t.sunOp} gridTop={170}>
         <div style={{ position: 'absolute', left: 20, top: 18, font: `500 12px ${MONO}`, letterSpacing: '.2em' }}>MANCHE {pad2(round)}</div>
         <div data-seconds={active ? seconds : ''} style={{ position: 'absolute', right: 20, top: 10, font: `italic 800 56px/1 ${TEKTUR}`, color: t.b, textShadow: `3px 3px 0 ${t.a}` }}>{active ? seconds : '—'}</div>
-        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 44, font: `italic 800 30px/.95 ${TEKTUR}`, textShadow: `3px 3px 0 ${t.a}` }}>{ROUND_NAMES[round - 1].toUpperCase()}</div>
+        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 44, font: `italic 800 30px/.95 ${TEKTUR}`, textShadow: `3px 3px 0 ${t.a}` }}>{B.rounds[round].phoneName || ROUND_NAMES[round - 1].toUpperCase()}{B.rounds[round].sub && <><br /><span data-round-sub style={{ fontSize: '.45em', textShadow: 'none', letterSpacing: '.08em' }}>{B.rounds[round].sub}</span></>}</div>
         <div style={{ position: 'absolute', left: 20, right: 20, bottom: 14 }}><Eq n={t.eqN} color={t.b} base={t.spd} seed={round * 20} /></div>
       </Scene>
       <div style={{ height: 6, background: 'rgba(255,255,255,.14)' }}>

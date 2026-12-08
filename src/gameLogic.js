@@ -206,12 +206,12 @@ export const adjustedScores = (player, round, delta) => {
 // Alphabet sans caractères ambigus (pas de 0/O, 1/I/L).
 export const GAME_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-export const generateGameCode = (rng = Math.random) =>
-  'OSE-' + Array.from({ length: 4 }, () => GAME_CODE_ALPHABET[Math.floor(rng() * GAME_CODE_ALPHABET.length)]).join('');
+export const generateGameCode = (rng = Math.random, prefix = 'OSE') =>
+  prefix + '-' + Array.from({ length: 4 }, () => GAME_CODE_ALPHABET[Math.floor(rng() * GAME_CODE_ALPHABET.length)]).join('');
 
 export const peerIdFromCode = (code) => 'musicose-' + String(code).trim().toUpperCase();
 
-export const isGameCode = (code) => /^OSE-[A-Z0-9]{4}$/i.test(String(code).trim());
+export const isGameCode = (code) => /^[A-Z]{3}-[A-Z0-9]{4}$/i.test(String(code).trim());
 
 // ── Progression dans la partie ─────────────────────────────────
 // Numéro de la question dans sa manche (ex. 3/15) et dans toute la partie (ex. 18/65).
@@ -233,7 +233,7 @@ export const parseJoinCode = (search) => {
 };
 
 // ── Version affichée en bas du grand écran ─────────────────────
-export const APP_VERSION = 'V.3.0';
+export const APP_VERSION = 'V.3.2';
 
 // ── Couleur choisie par chaque joueur ──────────────────────────
 export const PLAYER_COLORS = ['#FFC933', '#FF5A4E', '#FF2E93', '#00E5FF', '#8FB0FF', '#2FD27A', '#B14BFF', '#FFF3D6'];

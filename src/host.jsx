@@ -263,7 +263,7 @@ export default function Host() {
 
     let currentPeer = null;
     const boot = (attempt) => {
-      const code = generateGameCode();
+      const code = generateGameCode(Math.random, getBrand(brandIdRef.current).codePrefix);
       const newPeer = new Peer(peerIdFromCode(code), peerConfig);
       currentPeer = newPeer;
       setPeer(newPeer);

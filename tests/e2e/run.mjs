@@ -69,8 +69,8 @@ try {
   check('régie : la question « Pour qui ? » propose chaque habillage', await host.locator('[data-brand-choice]').count() >= 2 && await host.locator(`[data-brand-choice="${BRAND}"]`).count() === 1);
   await host.locator(`[data-brand-choice="${BRAND}"]`).click();
   await host.getByRole('button', { name: /COMMENCER/i }).click();
-  const codeText = await host.locator('text=/CODE · OSE-/').first().textContent();
-  const CODE = codeText.match(/OSE-\w+/)[0];
+  const codeText = await host.locator(`text=/CODE · ${BR.codePrefix}-/`).first().textContent();
+  const CODE = codeText.match(new RegExp(`${BR.codePrefix}-\\w+`))[0];
   console.log(`\nPartie ${CODE}  (habillage : ${BRAND}, kvdb.io simulé hors service)`);
   check('régie : toujours aux couleurs Ose (aucun habillage client)', await host.locator('[data-brand]').count() === 0);
   await host.waitForSelector('text=/CHANSON 1\\/15/');
@@ -115,7 +115,7 @@ try {
       check('téléphone : la connexion tient aussi sur un petit écran (375×667)', f2.clipped <= 1 && f2.btnBottom <= f2.h && f2.docScroll <= 1, JSON.stringify(f2));
       await p.setViewportSize({ width: 390, height: 850 });
     }
-    check(`téléphone ${pseudo} : couleur choisie pré-sélectionnée parmi 8`, await p.locator('[role="radio"]').count() === 8 && (await p.locator(`[role="radio"][data-color="${OSE_COLORS[pseudo]}"]`).getAttribute('aria-checked')) === 'true');
+    check(`téléphone ${pseudo} : couleur choisie pré-sélectionnée parmi 8`, await p.locator('[role="radio"]').count() === 8 && (await p.locator(`[role="radio"][data-color="${BR.codePrefix === 'OSE' ? OSE_COLORS[pseudo] : COLORS[pseudo]}"]`).getAttribute('aria-checked')) === 'true');
     await p.getByRole('button', { name: /ENTRER EN SCÈNE/ }).click();
     await p.waitForSelector('text=JOUEURS CONNECTÉS');
     await p.waitForSelector(`[data-brand="${BRAND}"]`);
@@ -142,14 +142,14 @@ try {
   const dancing = await ge.evaluate(() => document.getAnimations().filter(a => a.animationName === 'ge-dance').length);
   if (BR.logo.image) check('salle d’attente : logo du client affiché', await ge.locator(`img[src="${BR.logo.image}"]`).count() >= 1);
   else check('salle d’attente : logo Music’Ose animé (9 lettres qui dansent)', dancing === 9, String(dancing));
-  check('grand écran : habillage appliqué (variables CSS et nom du client)', (await ge.evaluate(() => getComputedStyle(document.querySelector('[data-brand]')).getPropertyValue('--brand-primary').trim().toLowerCase())) === BR.base.a.toLowerCase() && (BRAND === 'ose' || lobbyText.toUpperCase().includes(BR.wordmark.toUpperCase())), lobbyText.slice(0, 200));
-  const codeBox = await ge.evaluate(() => { const el = [...document.querySelectorAll('div')].find(d => /^OSE-\w{4}$/.test(d.textContent) && d.children.length === 0); const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  check('grand écran : habillage appliqué (variables CSS et nom du client)', (await ge.evaluate(() => getComputedStyle(document.querySelector('[data-brand]')).getPropertyValue('--brand-primary').trim().toLowerCase())) === BR.base.a.toLowerCase() && (BRAND === 'ose' || lobbyText.toUpperCase().includes(BR.lobbyWordmark.toUpperCase())), lobbyText.slice(0, 200));
+  const codeBox = await ge.evaluate(() => { const el = [...document.querySelectorAll('div')].find(d => /^[A-Z]{3}-\w{4}$/.test(d.textContent) && d.children.length === 0); const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
   check('salle d’attente : code en très grand', codeBox.h > 60 && codeBox.w > 300, JSON.stringify(codeBox));
   const geChips = await ge.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-player]')].map(el => [el.dataset.player, el.dataset.color])));
   check('salle d’attente : chaque joueur a la couleur qu’il a choisie (grand écran)', geChips.Alice === COLORS.Alice && geChips.Bob === COLORS.Bob && geChips.Cleo === COLORS.Cleo, JSON.stringify(geChips));
   const phoneChips = await alice.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-player]')].map(el => [el.dataset.player, el.dataset.color])));
   check('salle d’attente : mêmes couleurs sur la liste des téléphones', phoneChips.Alice === COLORS.Alice && phoneChips.Bob === COLORS.Bob && phoneChips.Cleo === COLORS.Cleo, JSON.stringify(phoneChips));
-  check('grand écran : « V.3.0 » affiché en bas de la salle d’attente', (await ge.locator('[data-version]').first().innerText()) === 'V.3.0');
+  check('grand écran : « V.3.2 » affiché en bas de la salle d’attente', (await ge.locator('[data-version]').first().innerText()) === 'V.3.2');
 
   // ── Helpers ────────────────────────────────────────────────
   const hostScore = (name) => host.evaluate((name) => {
@@ -198,7 +198,7 @@ try {
   const trText = (await ge.locator('body').innerText()).replace(/\s+/g, ' ');
   check('annonce : numéro, nom et règles sous forme de tuiles (30 S · 1 PT · +1)',
     /01/.test(trText) && /CHANSONS/.test(trText) && /EN RAFALE/.test(trText) && await ge.locator('[data-tile]').count() === 3 && /30 S POUR RÉPONDRE/.test(trText) && /1 PT BONNE RÉPONSE/.test(trText) && /\+1 LE PLUS RAPIDE/.test(trText) && !/Choisis le bon micro/.test(trText), trText.slice(0, 300));
-  check('annonce : en-tête « MANCHE 01 · QUESTION 01/15 » + nom du jeu et code', /MANCHE 01 · QUESTION 01\/15/.test(trText) && trText.includes(`MUSIC'OSE · ${CODE}`), trText.slice(0, 200));
+  check('annonce : en-tête « MANCHE 01 · QUESTION 01/15 » + nom du jeu et code', /MANCHE 01 · QUESTION 01\/15/.test(trText) && trText.includes(`${BR.wordmark} · ${CODE}`), trText.slice(0, 200));
   const ticker = await ge.locator('[data-ticker]').innerText();
   check('annonce : bas d’écran = texte défilant (comment rejoindre, règles drôles)', ticker.includes(CODE) && /RÈGLE N°1/.test(ticker) && /SOUDOYER/.test(ticker), ticker.slice(0, 120));
   const tx1 = await ge.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.ge-ticker')).transform).m41);
@@ -219,7 +219,7 @@ try {
   const geR1 = (await ge.locator('body').innerText()).replace(/\s+/g, ' ');
   check('manche 1 : numéro de question et total toujours visibles (1/15 · 1/65)', /QUESTION 01\/15 · TOTAL 01\/65/.test(geR1), geR1.slice(0, 200));
   check('manche 1 : plus de doublon « question » au centre (une seule mention, dans l’en-tête)', (geR1.match(/QUESTION/g) || []).length === 1 && !/AU TOTAL/.test(geR1), geR1.slice(0, 300));
-  check('manche 1 : « V.3.0 » affiché en bas', (await ge.locator('[data-version]').first().innerText()) === 'V.3.0');
+  check('manche 1 : « V.3.2 » affiché en bas', (await ge.locator('[data-version]').first().innerText()) === 'V.3.2');
   {
     const small = await cleo.viewportSize();
     await cleo.setViewportSize({ width: 375, height: 667 }); await sleep(250);
@@ -498,7 +498,7 @@ try {
   check('téléphone : podium à la nouvelle DA, un joueur du podium voit « BRAVO »', /PODIUM/.test(alicePod) && /BRAVO/.test(alicePod) && /N°1/.test(alicePod) && await alice.locator('[data-podium-rank]').count() === 3, alicePod.slice(0, 250));
   check('téléphone : un joueur hors podium voit son propre classement (N°4)', /TON CLASSEMENT/.test(danaPod) && /N°4/.test(danaPod) && (await dana.locator('[data-me="true"]').count()) === 1, danaPod.slice(0, 300));
   check('téléphone : le podium est le seul écran qui peut défiler', (await dana.evaluate(() => getComputedStyle(document.querySelector('[data-screen="podium"]')).overflowY)) === 'auto' && (await alice.evaluate(() => getComputedStyle(document.querySelector('[data-screen="podium"]')).overflowY)) === 'auto');
-  check('grand écran : « V.3.0 » toujours affiché sur le podium', (await ge.locator('[data-version]').first().innerText()) === 'V.3.0');
+  check('grand écran : « V.3.2 » toujours affiché sur le podium', (await ge.locator('[data-version]').first().innerText()) === 'V.3.2');
 
   check('aucune erreur JavaScript dans les pages', errors.length === 0, errors.slice(0, 3).join(' | '));
 } catch (e) {
