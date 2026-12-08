@@ -1,6 +1,8 @@
 import React from "react";
-import { MIC_CHOICES, MAX_PLAYERS, joinUrl, progressForIndex, ROUND_CONFIG, TOTAL_SONGS } from "../gameLogic";
-import { ROUND_THEMES, BASE_THEME, PILL_COLORS, roundSeconds, buildBars, barVanishOrder, vanishedBars, rnd, formatSeconds } from "../roundThemes";
+import { MAX_PLAYERS, joinUrl, progressForIndex, ROUND_CONFIG, TOTAL_SONGS } from "../gameLogic";
+import { roundSeconds, buildBars, barVanishOrder, vanishedBars, rnd, formatSeconds } from "../roundThemes";
+import { useBrand } from "../brands/BrandProvider.jsx";
+import { alpha } from "../brands/color.js";
 import { APP_VERSION } from "../gameLogic";
 import { tipsText } from "../tips";
 import MicIcon from "./MicIcon";
@@ -9,9 +11,15 @@ import "../styles/grandEcran.css";
 
 // Maquettes Claude Design v2 : scène de 1280×720 px, affichée à l'échelle 1,5 dans le décor 1920×1080 du grand écran.
 const SUN_MASK = 'linear-gradient(#000 0 50%,transparent 50% 56%,#000 56% 66%,transparent 66% 72%,#000 72% 80%,transparent 80% 86%,#000 86%)';
-const brand = (code) => (code ? `MUSIC'OSE · ${code}` : "MUSIC'OSE");
-const TEKTUR = "'Tektur', 'Impact', sans-serif";
-const MONO = "'DM Mono', ui-monospace, monospace";
+// Polices de l'habillage de la session (variables CSS posées par BrandProvider ; Tektur / DM Mono = Ose par défaut)
+const TEKTUR = "var(--brand-font-display, 'Tektur', 'Impact', sans-serif)";
+const MONO = "var(--brand-font-mono, 'DM Mono', ui-monospace, monospace)";
+
+// Nom de la structure (+ « & Music'Ose ») et code de la partie, en haut à droite de chaque écran
+function BrandLine({ code }) {
+  const B = useBrand();
+  return <span style={{ maxWidth: 560, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{code ? `${B.wordmark} · ${code}` : B.wordmark}</span>;
+}
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
@@ -20,8 +28,9 @@ const progressText = (p) => `MANCHE ${pad2(p.round)} · QUESTION ${pad2(p.number
 
 // QR code + code de la partie, gardés à l'écran pour que n'importe qui puisse rejoindre en cours de partie
 export function JoinTile({ m, code, side = 'left', bottom = 78 }) {
+  const B = useBrand();
   if (!code) return null;
-  const url = joinUrl(window.location.origin, window.location.pathname, code);
+  const url = joinUrl(window.location.origin, window.location.pathname, code, B.id);
   return (
     <div style={{
       position: 'absolute', [side]: 36, bottom, width: 128, boxSizing: 'border-box', padding: 8, zIndex: 3,
@@ -117,7 +126,7 @@ function FastestPanel({ m, list }) {
     <Panel m={m} title="LES + RAPIDES">
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 190 }}>
         {slot(1, 70, m.b, m.bg, 2, 34)}
-        {slot(0, 100, m.a, '#fff', 3, 40)}
+        {slot(0, 100, m.a, m.onA, 3, 40)}
         {slot(2, 48, m.fg, m.bg, 1, 30)}
       </div>
     </Panel>
@@ -156,6 +165,7 @@ function ArenaPanel({ m, aliveList }) {
 
 /* R1 : les 4 propositions occupent l'essentiel de l'écran */
 function OptionsGrid({ options }) {
+  const MIC_CHOICES = useBrand().mics;
   return (
     <div style={{
       position: 'absolute', left: 350, right: 36, top: 84, height: 486, display: 'grid',
@@ -186,7 +196,8 @@ function OptionsGrid({ options }) {
 
 /* ── Manche en cours ──────────────────────────────────────── */
 export function ScreenRound({ code, round, remaining, total, answers, players, progress, options, theme, musicCut, fastestList, songIndex = 0 }) {
-  const m = ROUND_THEMES[round];
+  const B = useBrand();
+  const m = B.rounds[round];
   const p = progress || progressForIndex(ROUND_CONFIG[round].start);
   const cd = String(Math.max(0, Math.ceil(remaining))).padStart(2, '0');
   const aliveList = players.map(pl => pl.alive !== false);
@@ -209,7 +220,7 @@ export function ScreenRound({ code, round, remaining, total, answers, players, p
 
       <Bar m={m} top>
         <span>{progressText(p)}</span>
-        <span>{brand(code)}</span>
+        <BrandLine code={code} />
       </Bar>
 
       <div style={{ position: 'absolute', left: quiz ? 36 : 48, top: quiz ? 84 : 90, font: `italic 800 ${quiz ? 40 : 64}px/.95 ${TEKTUR}`, textShadow: `${quiz ? 3 : 4}px ${quiz ? 3 : 4}px 0 ${m.a}`, whiteSpace: 'nowrap' }}>
@@ -286,7 +297,8 @@ function RuleTile({ m, t, i, n }) {
 
 // Bandeau défilant du bas : comment rejoindre, règles « maison »…
 function Ticker({ m, code }) {
-  const text = tipsText(code);
+  const B = useBrand();
+  const text = tipsText(code, B.tips || undefined);
   return (
     <div data-ticker style={{
       position: 'absolute', left: 0, right: 0, bottom: 0, height: 60, boxSizing: 'border-box', background: m.bg, borderTop: `1px solid ${m.b}`,
@@ -301,7 +313,8 @@ function Ticker({ m, code }) {
 }
 
 export function ScreenTransition({ round, code }) {
-  const m = ROUND_THEMES[round];
+  const B = useBrand();
+  const m = B.rounds[round];
   const p = progressForIndex(ROUND_CONFIG[round].start);
   const bars = buildBars(round);
   return (
@@ -310,7 +323,7 @@ export function ScreenTransition({ round, code }) {
       <GridFloor m={{ ...m, gridA: m.annGrid, gridB: m.annGrid }} top={440} height={500} scroll />
       <Bar m={m} top>
         <span>{progressText(p)}</span>
-        <span>{brand(code)}</span>
+        <BrandLine code={code} />
       </Bar>
       <div style={{ position: 'absolute', left: 70, top: 84, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="ge-pop" style={{ font: `italic 800 150px/.8 ${TEKTUR}`, color: round === 4 ? m.a : m.b, transformOrigin: 'left bottom' }}>{pad2(round)}</div>
@@ -348,27 +361,28 @@ const cl01 = (v) => Math.max(0, Math.min(1, v));
 
 // p : progression 0 → 1 ; l'écran change au milieu (p = 0,5). k : 0 rayons, 1 iris, 2 bandes de vitesse, 3 zone rouge.
 export function TransitionOverlay({ k, p, reduced }) {
+  const R = useBrand().rounds;
   if (p <= 0 || p >= 1) return null;
   const c = p < 0.5 ? easeInOutCubic(p * 2) : 1 - easeInOutCubic((p - 0.5) * 2);
   const full = { position: 'absolute', inset: 0, pointerEvents: 'none' };
   const wrap = (children) => (
     <div data-transition={k} style={{ position: 'absolute', left: 0, top: 0, width: 1280, height: 720, transform: 'scale(1.5)', transformOrigin: '0 0', overflow: 'hidden', pointerEvents: 'none', zIndex: 20 }}>{children}</div>
   );
-  if (reduced) return wrap(<div style={{ ...full, background: ROUND_THEMES[k + 1].bg, opacity: c }} />);
+  if (reduced) return wrap(<div style={{ ...full, background: R[k + 1].bg, opacity: c }} />);
   if (k === 0) return wrap(
     <div style={full}>
       <div style={{
         position: 'absolute', left: 640 - 800, top: 360 - 800, width: 1600, height: 1600, borderRadius: '50%',
-        background: 'radial-gradient(circle,#FFC933 0 46%,transparent 46.2%),repeating-conic-gradient(#FFC933 0 5deg,#FF5A4E 5deg 7deg,transparent 7deg 15deg)',
+        background: `radial-gradient(circle,${R[1].b} 0 46%,transparent 46.2%),repeating-conic-gradient(${R[1].b} 0 5deg,${R[1].a} 5deg 7deg,transparent 7deg 15deg)`,
         transform: `scale(${c * 1.25}) rotate(${p * 120}deg)`,
       }} />
     </div>);
   if (k === 1) {
-    const R = (1 - c) * 760;
+    const r = (1 - c) * 760;
     return wrap(
       <div style={full}>
-        <div style={{ ...full, background: `radial-gradient(circle at 50% 50%,transparent ${R}px,#0A0A0D ${R + 1}px)` }} />
-        {[0, 14, 30].map(d => <div key={d} style={{ position: 'absolute', left: 640 - R - d, top: 360 - R - d, width: 2 * (R + d), height: 2 * (R + d), borderRadius: '50%', border: '1px solid rgba(244,235,217,.5)' }} />)}
+        <div style={{ ...full, background: `radial-gradient(circle at 50% 50%,transparent ${r}px,${R[2].bg} ${r + 1}px)` }} />
+        {[0, 14, 30].map(d => <div key={d} style={{ position: 'absolute', left: 640 - r - d, top: 360 - r - d, width: 2 * (r + d), height: 2 * (r + d), borderRadius: '50%', border: `1px solid ${alpha(R[2].fg, 0.5)}` }} />)}
       </div>);
   }
   if (k === 2) return wrap(
@@ -376,20 +390,18 @@ export function TransitionOverlay({ k, p, reduced }) {
       {Array.from({ length: 9 }, (_, i) => {
         const st = i * 0.05;
         const x = p < 0.5 ? -1 + easeInOutCubic(cl01((p * 2 - st) / 0.6)) : easeInOutCubic(cl01(((p - 0.5) * 2 - st) / 0.6));
-        return <div key={i} style={{ position: 'absolute', left: 0, top: i * 80, width: '100%', height: 81, background: ['#00E5FF', '#FF2E93', '#140A3C'][i % 3], transform: `translateX(${x * 115}%) skewX(-18deg)` }} />;
+        return <div key={i} style={{ position: 'absolute', left: 0, top: i * 80, width: '100%', height: 81, background: [R[3].b, R[3].a, R[3].bg][i % 3], transform: `translateX(${x * 115}%) skewX(-18deg)` }} />;
       })}
     </div>);
-  const R = (1 - c) * 760;
+  const r = (1 - c) * 760;
   return wrap(
     <div style={full}>
-      <div style={{ ...full, background: `radial-gradient(circle at 50% 50%,transparent ${R}px,#E10600 ${R + 1}px)` }} />
-      {[0, 40].map(d => <div key={d} style={{ position: 'absolute', left: 640 - R - d, top: 360 - R - d, width: 2 * (R + d), height: 2 * (R + d), borderRadius: '50%', border: '3px dashed #F4EBD9', transform: `rotate(${p * 60}deg)` }} />)}
+      <div style={{ ...full, background: `radial-gradient(circle at 50% 50%,transparent ${r}px,${R[4].a} ${r + 1}px)` }} />
+      {[0, 40].map(d => <div key={d} style={{ position: 'absolute', left: 640 - r - d, top: 360 - r - d, width: 2 * (r + d), height: 2 * (r + d), borderRadius: '50%', border: `3px dashed ${R[4].b}`, transform: `rotate(${p * 60}deg)` }} />)}
     </div>);
 }
 
 /* ═══ Écrans hors chanson, dans le même style ═══════════════════════════ */
-const BRAND = ROUND_THEMES[3];   // salle d'attente et podium : couleurs de la marque (néon rose / cyan)
-
 const Backdrop = ({ m, sun = 300, sunLeft, sunRight, sunTop = 120 }) => (
   <>
     <Sun m={m} size={sun} left={sunLeft} right={sunRight} top={sunTop} />
@@ -399,40 +411,64 @@ const Backdrop = ({ m, sun = 300, sunLeft, sunRight, sunTop = 120 }) => (
 
 const AVATARS = ['#FF2E93', '#00E5FF', '#FFC933', '#B14BFF', '#FF7A59'];
 
-/* Logo « Music'Ose » dansant */
+/* Logo animé : lettres qui dansent (Ose) ou logo image de la structure, suivi de « & Music'Ose » */
 function DancingLogo({ m, size = 64 }) {
-  const letters = "MUSIC'OSE".split('');
-  return (
-    <div aria-label="Music'Ose" style={{ font: `italic 800 ${size}px/1 ${TEKTUR}`, whiteSpace: 'nowrap', position: 'relative' }}>
-      {letters.map((ch, i) => (
+  const B = useBrand();
+  const logo = B.logo;
+  const caption = B.poweredBy ? `& ${B.poweredBy}` : null;
+  const notes = ['♪', '♫', '♪'].map((n, i) => (
+    <span key={i} className="ge-note" style={{ left: `${20 + i * 34}%`, top: -8, font: `800 ${size * 0.5}px ${TEKTUR}`, color: i === 1 ? m.b : m.a, '--d': `${i * 1.05}s` }}>{n}</span>
+  ));
+  const captionEl = caption && (
+    <span style={{ font: `italic 800 ${Math.round(size * 0.4)}px/1 ${TEKTUR}`, color: m.b, whiteSpace: 'nowrap' }}>{caption}</span>
+  );
+
+  if (logo.image) {
+    return (
+      <div aria-label={logo.alt || B.name} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: Math.round(size * 0.3) }}>
+        <img className="ge-dance" src={logo.image} alt={logo.alt || B.name} style={{ '--i': 0, height: Math.round(size * 1.05), display: 'block' }} />
+        {captionEl}
+        {notes}
+      </div>
+    );
+  }
+
+  const text = logo.letters || logo.text || B.shortName;
+  const fit = Math.min(1, 9 / text.length);       // les noms plus longs que « MUSIC'OSE » sont réduits pour tenir
+  const fs = size * fit;
+  const letters = (
+    <div aria-label={B.name} style={{ font: `italic 800 ${fs}px/1 ${TEKTUR}`, whiteSpace: 'nowrap', position: 'relative' }}>
+      {text.split('').map((ch, i) => (
         <span key={i} className="ge-dance" style={{
           '--i': i, color: ch === "'" ? m.b : m.fg,
-          textShadow: `${Math.max(3, Math.round(size / 25))}px ${Math.max(3, Math.round(size / 25))}px 0 ${m.a}, 0 0 18px ${m.a}88`,
+          textShadow: `${Math.max(3, Math.round(fs / 25))}px ${Math.max(3, Math.round(fs / 25))}px 0 ${m.a}, 0 0 18px ${m.a}88`,
         }}>{ch}</span>
       ))}
-      {['♪', '♫', '♪'].map((n, i) => (
-        <span key={i} className="ge-note" style={{ left: `${20 + i * 34}%`, top: -8, font: `800 ${size * 0.5}px ${TEKTUR}`, color: i === 1 ? m.b : m.a, '--d': `${i * 1.05}s` }}>{n}</span>
-      ))}
+      {notes}
     </div>
   );
+  if (!caption) return letters;
+  return <div style={{ display: 'flex', alignItems: 'baseline', gap: Math.round(size * 0.25) }}>{letters}{captionEl}</div>;
 }
 
 /* ── Accueil (maquette « Transitions ») : salle d'attente et écran entre les manches ── */
-const HOME = { ...BASE_THEME, gridA: BASE_THEME.grid, gridB: BASE_THEME.grid, panel: 'rgba(14,11,31,.88)', sunOp: 0.9 };
+const homeTheme = (B) => ({ ...B.base, gridA: B.base.grid, gridB: B.base.grid, panel: alpha(B.base.bg, 0.88), sunOp: 0.9 });
 const homeBars = (n) => Array.from({ length: n }, (_, i) => ({ h: 100, dur: (1 + rnd(i + 3) * 0.8).toFixed(2), delay: (-rnd(i + 11) * 2).toFixed(2) }));
 
 // Pastilles 01-04 : la prochaine manche est pleine et clignote
 function RoundPills({ next, size = 'lg' }) {
+  const B = useBrand();
+  const home = homeTheme(B);
   const lg = size === 'lg';
   return (
     <div style={{ display: 'flex', gap: lg ? 12 : 8 }}>
       {[1, 2, 3, 4].map(r => {
-        const col = PILL_COLORS[r];
+        const col = B.pills[r];
         const isNext = r === next;
         return (
           <div key={r} className={isNext ? 'ge-blink' : undefined} data-pill={r} data-next={isNext ? 'true' : 'false'} style={{
             padding: lg ? '10px 16px' : '4px 10px', border: `2px solid ${col}`, background: isNext ? col : 'transparent',
-            color: isNext ? ROUND_THEMES[r].bg : HOME.fg, font: `500 ${lg ? 18 : 14}px ${MONO}`, letterSpacing: '.1em',
+            color: isNext ? B.rounds[r].bg : home.fg, font: `500 ${lg ? 18 : 14}px ${MONO}`, letterSpacing: '.1em',
           }}>{pad2(r)}</div>
         );
       })}
@@ -442,23 +478,24 @@ function RoundPills({ next, size = 'lg' }) {
 
 /* Entre deux manches : retour à l'accueil, la prochaine manche clignote */
 export function ScreenHome({ code, next }) {
-  const m = HOME;
+  const B = useBrand();
+  const m = homeTheme(B);
   return (
     <Stage m={m}>
-      <Sun m={m} size={380} right={110} top={100} gradient={BASE_THEME.sun} />
+      <Sun m={m} size={380} right={110} top={100} gradient={B.base.sun} />
       <GridFloor m={m} top={440} height={500} scroll />
-      <Bar m={m} top><span>ACCUEIL</span><span>{brand(code)}</span></Bar>
+      <Bar m={m} top><span>ACCUEIL</span><BrandLine code={code} /></Bar>
       <div style={{ position: 'absolute', left: 70, top: 110, display: 'flex', flexDirection: 'column', gap: 22 }}>
         <div className="ge-lift" style={{ font: `500 22px ${MONO}`, letterSpacing: '.3em' }}>BLIND TEST LIVE</div>
         <DancingLogo m={m} size={150} />
         <div className="ge-lift" style={{ marginTop: 10, animationDelay: '.15s' }}><RoundPills next={next} /></div>
         {next && (
-          <div className="ge-fade" style={{ font: `500 20px ${MONO}`, letterSpacing: '.2em', color: PILL_COLORS[next], animationDelay: '.5s' }}>
-            PROCHAINE MANCHE · {ROUND_THEMES[next].label}
+          <div className="ge-fade" style={{ font: `500 20px ${MONO}`, letterSpacing: '.2em', color: B.pills[next], animationDelay: '.5s' }}>
+            PROCHAINE MANCHE · {B.rounds[next].label}
           </div>
         )}
       </div>
-      <BarsRow bars={homeBars(28)} gap={6} colors={BASE_THEME.bars} />
+      <BarsRow bars={homeBars(28)} gap={6} colors={B.base.bars} />
       <JoinTile m={m} code={code} side="left" />
       <Bar m={m}><span>4 MANCHES</span><span>PRÊTS ?</span></Bar>
     </Stage>
@@ -467,13 +504,14 @@ export function ScreenHome({ code, next }) {
 
 /* Salle d'attente : accueil + code très grand + QR code + joueurs connectés */
 export function ScreenLobby({ code, players }) {
-  const m = HOME;
-  const url = code ? joinUrl(window.location.origin, window.location.pathname, code) : null;
+  const B = useBrand();
+  const m = homeTheme(B);
+  const url = code ? joinUrl(window.location.origin, window.location.pathname, code, B.id) : null;
   const shown = players.slice(0, MAX_PLAYERS);
   return (
     <Stage m={m}>
       <GridFloor m={m} top={470} height={400} scroll />
-      <Bar m={m} top><span>SALLE OUVERTE</span><span>MUSIC'OSE</span></Bar>
+      <Bar m={m} top><span>SALLE OUVERTE</span><BrandLine /></Bar>
 
       <div style={{ position: 'absolute', left: 48, top: 84 }}>
         <div style={{ font: `500 18px ${MONO}`, letterSpacing: '.3em', marginBottom: 8 }}>BLIND TEST LIVE</div>
@@ -500,9 +538,9 @@ export function ScreenLobby({ code, players }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignContent: 'flex-start', overflow: 'hidden', maxHeight: 96 }}>
           {shown.map((pl, i) => (
-            <div key={pl.pseudo + i} data-player={pl.pseudo} data-color={pl.color || ''} className="ge-pop" style={{ display: 'flex', alignItems: 'center', gap: 8, background: m.panel, padding: '3px 12px 3px 3px', border: `1px solid ${pl.color || BASE_THEME.bars[i % 4]}` }}>
+            <div key={pl.pseudo + i} data-player={pl.pseudo} data-color={pl.color || ''} className="ge-pop" style={{ display: 'flex', alignItems: 'center', gap: 8, background: m.panel, padding: '3px 12px 3px 3px', border: `1px solid ${pl.color || B.base.bars[i % 4]}` }}>
               <div style={{
-                width: 30, height: 30, background: pl.color || BASE_THEME.bars[i % 4], color: m.bg,
+                width: 30, height: 30, background: pl.color || B.base.bars[i % 4], color: m.bg,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', font: `800 12px ${TEKTUR}`,
               }}>{(pl.pseudo || '?').slice(0, 2).toUpperCase()}</div>
               <span style={{ font: `500 15px ${MONO}`, maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.pseudo}</span>
@@ -514,7 +552,7 @@ export function ScreenLobby({ code, players }) {
       <div style={{ position: 'absolute', left: 36, right: 36, bottom: 72, height: 44, display: 'flex', gap: 6, alignItems: 'flex-end' }}>
         {homeBars(28).map((b, i) => (
           <div key={i} className="ge-bar" style={{ flex: 1, height: '100%', transformOrigin: 'bottom left', '--dur': `${b.dur}s`, '--delay': `${b.delay}s` }}>
-            <div style={{ width: '100%', height: '100%', transformOrigin: 'bottom', background: BASE_THEME.bars[i % 4] }} />
+            <div style={{ width: '100%', height: '100%', transformOrigin: 'bottom', background: B.base.bars[i % 4] }} />
           </div>
         ))}
       </div>
@@ -526,8 +564,10 @@ export function ScreenLobby({ code, players }) {
 
 /* Révélation de la réponse */
 export function ScreenReveal({ round, info, code, progress }) {
+  const B = useBrand();
   if (!info) return null;
-  const m = ROUND_THEMES[round] || BRAND;
+  const MIC_CHOICES = B.mics;
+  const m = B.rounds[round] || B.rounds[3];
   const p = progress || progressForIndex(ROUND_CONFIG[round].start);
   const long = (info.title || '').length > 22;
   const stats = info.stats ? (round === 1
@@ -538,7 +578,7 @@ export function ScreenReveal({ round, info, code, progress }) {
   return (
     <Stage m={m}>
       <Backdrop m={m} sun={300} sunLeft={560} sunTop={100} />
-      <Bar m={m} top><span>{progressText(p)}</span><span>{brand(code)}</span></Bar>
+      <Bar m={m} top><span>{progressText(p)}</span><BrandLine code={code} /></Bar>
 
       <div style={{ position: 'absolute', left: 48, top: 100, width: 860 }}>
         <div style={{ font: `500 18px ${MONO}`, letterSpacing: '.3em', color: m.a }}>LA RÉPONSE ÉTAIT</div>
@@ -632,7 +672,8 @@ function StandingRow({ m, pseudo, color: playerColor, from, to, prevScore, score
 
 /* Classement intermédiaire : les joueurs glissent de leur ancienne à leur nouvelle place */
 export function ScreenStandings({ round, ranking, prevRanking, code }) {
-  const m = ROUND_THEMES[round] || BRAND;
+  const B = useBrand();
+  const m = B.rounds[round] || B.rounds[3];
   const rows = ranking.slice(0, 8);
   const prev = prevRanking || [];
   const max = Math.max(1, ...ranking.map(r => r.score || 0));
@@ -652,7 +693,7 @@ export function ScreenStandings({ round, ranking, prevRanking, code }) {
   return (
     <Stage m={m}>
       <Backdrop m={m} sun={300} sunRight={50} sunTop={130} />
-      <Bar m={m} top><span>APRÈS LA MANCHE {pad2(round)} · {pad2(done)}/{TOTAL_SONGS} QUESTIONS JOUÉES</span><span>{brand(code)}</span></Bar>
+      <Bar m={m} top><span>APRÈS LA MANCHE {pad2(round)} · {pad2(done)}/{TOTAL_SONGS} QUESTIONS JOUÉES</span><BrandLine code={code} /></Bar>
 
       <div style={{ position: 'absolute', left: 48, top: 84, font: `italic 800 56px/.95 ${TEKTUR}`, textShadow: `4px 4px 0 ${m.a}` }}>CLASSEMENT</div>
 
@@ -675,18 +716,19 @@ export function ScreenStandings({ round, ranking, prevRanking, code }) {
 export const PODIUM_DELAYS = { 3: 0.5, 2: 1.9, 1: 3.4 };   // secondes
 
 export function ScreenPodium({ ranking, code }) {
-  const m = BRAND;
+  const B = useBrand();
+  const m = B.rounds[3];
   const top3 = ranking.slice(0, 3);
   const rest = ranking.slice(3, 8);
   const steps = [
     { p: top3[1], rank: 2, h: 200, bg: m.b, fg: m.bg },
-    { p: top3[0], rank: 1, h: 280, bg: m.a, fg: '#fff' },
+    { p: top3[0], rank: 1, h: 280, bg: m.a, fg: m.onA },
     { p: top3[2], rank: 3, h: 140, bg: m.fg, fg: m.bg },
   ];
   return (
     <Stage m={m}>
       <Backdrop m={m} sun={380} sunLeft={450} sunTop={70} />
-      <Bar m={m} top><span>FIN DE PARTIE · {TOTAL_SONGS}/{TOTAL_SONGS} QUESTIONS</span><span>{brand(code)}</span></Bar>
+      <Bar m={m} top><span>FIN DE PARTIE · {TOTAL_SONGS}/{TOTAL_SONGS} QUESTIONS</span><BrandLine code={code} /></Bar>
 
       <div className="ge-fade" style={{ position: 'absolute', left: 0, right: 0, top: 80, textAlign: 'center', font: `italic 800 84px/.95 ${TEKTUR}`, textShadow: `5px 5px 0 ${m.a}` }}>PODIUM</div>
 

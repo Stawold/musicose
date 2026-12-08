@@ -46,7 +46,7 @@ export function validateBrand(b) {
   need(b.label, 'label manquant'); need(b.name, 'name manquant'); need(b.wordmark, 'wordmark manquant');
   need(b.fonts && b.fonts.display && b.fonts.mono, 'polices display et mono manquantes');
   need(b.logo && (b.logo.letters || b.logo.image || b.logo.text), 'logo manquant');
-  for (const k of ['bg', 'fg', 'a', 'b']) need(isHex6(b.base[k]), `base.${k} : hex à 6 chiffres attendu`);
+  for (const k of ['bg', 'fg', 'a', 'b', 'onA']) need(isHex6(b.base[k]), `base.${k} : hex à 6 chiffres attendu`);
   need(Array.isArray(b.base.bars) && b.base.bars.length === 4 && b.base.bars.every(isHex6), 'base.bars : 4 couleurs hex');
   need(typeof b.base.sun === 'string' && b.base.sun, 'base.sun manquant');
   for (const n of ROUNDS) {

@@ -46,7 +46,7 @@ export function deriveColors({ bg, fg, primary, secondary }) {
   };
 
   const base = {
-    bg: dark(0.35), fg, a: primary, b: secondary, grid: alpha(fg, 0.22),
+    bg: dark(0.35), fg, a: primary, b: secondary, onA: textOn(primary), grid: alpha(fg, 0.22),
     sun: `linear-gradient(${secondary},${mix(secondary, primary, 0.5)} 45%,${primary} 70%,${tertiary})`,
     bars: [secondary, mix(primary, secondary, 0.35), primary, tertiary],
   };

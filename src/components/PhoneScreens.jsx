@@ -1,19 +1,21 @@
 import React from "react";
-import { PHONE_THEMES, BASE_THEME, PILL_COLORS, RESULT_COLORS, rnd } from "../roundThemes";
-import { ROUND_NAMES, ROUND_CONFIG, MIC_CHOICES, PLAYER_COLORS } from "../gameLogic";
+import { rnd } from "../roundThemes";
+import { ROUND_NAMES, ROUND_CONFIG } from "../gameLogic";
+import { useBrand } from "../brands/BrandProvider.jsx";
+import { alpha } from "../brands/color.js";
 import "../styles/grandEcran.css";
 
 // Écrans téléphone — maquettes « Scène synthwave » (Claude Design).
 // Composants purement visuels : toute la logique du jeu reste dans player.jsx.
-const TEKTUR = "'Tektur', 'Impact', sans-serif";
-const MONO = "'DM Mono', ui-monospace, monospace";
+// Polices de l'habillage de la session (variables CSS posées par BrandProvider ; Tektur / DM Mono = Ose par défaut)
+const TEKTUR = "var(--brand-font-display, 'Tektur', 'Impact', sans-serif)";
+const MONO = "var(--brand-font-mono, 'DM Mono', ui-monospace, monospace)";
 const SUN_MASK = 'linear-gradient(#000 0 50%,transparent 50% 56%,#000 56% 66%,transparent 66% 72%,#000 72% 80%,transparent 80% 86%,#000 86%)';
 const GRID_H = (c, s1, s2) => `repeating-linear-gradient(90deg,${c} 0 2px,transparent 2px ${s1}px),repeating-linear-gradient(0deg,${c} 0 2px,transparent 2px ${s2}px)`;
-const BASE = { ...BASE_THEME, a: '#FF2E93', b: '#FFC933' };
 const pad2 = (n) => String(n).padStart(2, '0');
 const skew = { transform: 'skewX(-8deg)' };
 
-export const phoneTheme = (round) => PHONE_THEMES[round] || PHONE_THEMES[3];
+export const phoneTheme = (B, round) => B.phone[round] || B.phone[3];
 
 function Shell({ t, children, scroll, name }) {
   // Tous les écrans tiennent dans la fenêtre, sans défilement. Seul le podium final peut défiler.
@@ -27,9 +29,17 @@ function Shell({ t, children, scroll, name }) {
 }
 
 function Header({ t, right }) {
+  const B = useBrand();
   return (
     <div style={{ padding: '22px 20px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${t.b}` }}>
-      <span style={{ font: `italic 800 20px ${TEKTUR}`, color: t.a }}>MUSIC'OSE</span>
+      {B.poweredBy ? (
+        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: 220 }}>
+          <span style={{ font: `italic 800 20px/1.05 ${TEKTUR}`, color: t.a, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{B.shortName}</span>
+          <span style={{ font: `500 9px ${MONO}`, letterSpacing: '.2em', opacity: 0.8 }}>& {B.poweredBy}</span>
+        </span>
+      ) : (
+        <span style={{ font: `italic 800 20px ${TEKTUR}`, color: t.a }}>{B.wordmark}</span>
+      )}
       <span style={{ font: `500 12px ${MONO}`, letterSpacing: '.15em' }}>{right}</span>
     </div>
   );
@@ -77,9 +87,10 @@ function Scene({ t, height, sunSize, sunTop, sunGradient, sunOp = 1, gridTop, gr
   );
 }
 
-const Title = ({ t, children, bottom = 50, size = 54 }) => (
-  <div style={{ position: 'absolute', left: 20, right: 20, bottom, font: `italic 800 ${size}px/.9 ${TEKTUR}`, color: BASE.fg, textShadow: `4px 4px 0 ${t.a}` }}>{children}</div>
-);
+const Title = ({ t, children, bottom = 50, size = 54 }) => {
+  const B = useBrand();
+  return <div style={{ position: 'absolute', left: 20, right: 20, bottom, font: `italic 800 ${size}px/.9 ${TEKTUR}`, color: B.base.fg, textShadow: `4px 4px 0 ${t.a}` }}>{children}</div>;
+};
 
 const MicSvg = () => (
   <svg width="26" height="36" viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
@@ -102,14 +113,15 @@ const fieldInput = (color, fg) => ({
 
 /* Liste de joueurs connectés (2 colonnes) */
 function PlayerGrid({ players }) {
+  const B = useBrand();
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
       {players.slice(0, 30).map((pl, i) => {
         const name = typeof pl === 'string' ? pl : pl.pseudo;
-        const col = (typeof pl === 'object' && pl.color) || BASE_THEME.bars[i % 4];
+        const col = (typeof pl === 'object' && pl.color) || B.base.bars[i % 4];
         return (
           <div key={name + i} data-player={name} data-color={col} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(255,255,255,.05)', minWidth: 0 }}>
-            <span style={{ width: 28, height: 28, flex: '0 0 auto', background: col, color: BASE.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `800 12px ${TEKTUR}` }}>{(name || '?').slice(0, 2).toUpperCase()}</span>
+            <span style={{ width: 28, height: 28, flex: '0 0 auto', background: col, color: B.base.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `800 12px ${TEKTUR}` }}>{(name || '?').slice(0, 2).toUpperCase()}</span>
             <span style={{ font: `700 15px ${TEKTUR}`, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
           </div>
         );
@@ -118,20 +130,25 @@ function PlayerGrid({ players }) {
   );
 }
 
-const RoundPillsRow = ({ current }) => (
+function RoundPillsRow({ current }) {
+  const B = useBrand();
+  return (
   <div style={{ display: 'flex', gap: 8 }}>
     {[1, 2, 3, 4].map(r => (
       <div key={r} style={{
-        flex: 1, height: 40, border: `2px solid ${PILL_COLORS[r]}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        font: `italic 800 16px ${TEKTUR}`, color: current === r ? PHONE_THEMES[r].bg : PILL_COLORS[r], background: current === r ? PILL_COLORS[r] : 'transparent', ...skew,
+        flex: 1, height: 40, border: `2px solid ${B.pills[r]}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        font: `italic 800 16px ${TEKTUR}`, color: current === r ? B.phone[r].bg : B.pills[r], background: current === r ? B.pills[r] : 'transparent', ...skew,
       }}>{pad2(r)}</div>
     ))}
   </div>
 );
+}
 
 /* ── Connexion : tient sur une seule page (code, pseudo, couleur) ───────── */
 export function ScreenJoin({ code, onCode, pseudo, onPseudo, color, onColor, onSubmit, connecting, error, hasSession, onReset, onResetMode }) {
-  const t = BASE;
+  const B = useBrand();
+  const t = B.base;
+  const [cCode, cCyan] = [t.b, t.bars[3]];   // accents de l'écran : jaune / cyan chez Ose
   const input = (c) => ({ ...fieldInput(c, t.fg), height: 50, font: `700 20px ${TEKTUR}` });
   return (
     <Shell t={t} name="join">
@@ -139,29 +156,29 @@ export function ScreenJoin({ code, onCode, pseudo, onPseudo, color, onColor, onS
       <div style={{ position: 'relative', height: 'clamp(92px, 19dvh, 170px)', overflow: 'hidden', flex: '0 1 auto' }}>
         <div style={{
           position: 'absolute', left: '50%', top: 8, width: 'clamp(70px, 15dvh, 130px)', height: 'clamp(70px, 15dvh, 130px)', transform: 'translateX(-50%)',
-          borderRadius: '50%', background: BASE_THEME.sun, WebkitMask: SUN_MASK, mask: SUN_MASK,
+          borderRadius: '50%', background: B.base.sun, WebkitMask: SUN_MASK, mask: SUN_MASK,
         }} />
-        <div style={{ position: 'absolute', left: -150, right: -150, top: '48%', height: 200, transform: 'perspective(260px) rotateX(60deg)', transformOrigin: 'top', background: GRID_H('rgba(244,235,217,.25)', 50, 36) }} />
+        <div style={{ position: 'absolute', left: -150, right: -150, top: '48%', height: 200, transform: 'perspective(260px) rotateX(60deg)', transformOrigin: 'top', background: GRID_H(alpha(t.fg, 0.25), 50, 36) }} />
         <div style={{ position: 'absolute', left: 20, right: 20, bottom: 8, font: `italic 800 clamp(22px, 4.2dvh, 36px)/.9 ${TEKTUR}`, whiteSpace: 'nowrap', color: t.fg, textShadow: `3px 3px 0 ${t.a}` }}>REJOINS LA PARTIE</div>
       </div>
       <div style={{ padding: '10px 20px 8px', display: 'flex', flexDirection: 'column', gap: 10, flex: '1 1 auto', minHeight: 0 }}>
         {hasSession && (
-          <div style={{ font: `500 10px ${MONO}`, letterSpacing: '.12em', color: '#00E5FF' }}>SESSION SAUVEGARDÉE — TU RETROUVERAS TES POINTS</div>
+          <div style={{ font: `500 10px ${MONO}`, letterSpacing: '.12em', color: cCyan }}>SESSION SAUVEGARDÉE — TU RETROUVERAS TES POINTS</div>
         )}
-        <label style={fieldLabel('#FFC933')}>CODE DE LA PARTIE
+        <label style={fieldLabel(cCode)}>CODE DE LA PARTIE
           <input value={code} onChange={e => onCode(e.target.value)} onKeyPress={e => e.key === 'Enter' && onSubmit()}
             placeholder="OSE-XXXX" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck="false"
-            style={{ ...input('#FFC933'), letterSpacing: '.1em' }} />
+            style={{ ...input(cCode), letterSpacing: '.1em' }} />
         </label>
-        <label style={fieldLabel('#00E5FF')}>TON PSEUDO
+        <label style={fieldLabel(cCyan)}>TON PSEUDO
           <input value={pseudo} onChange={e => onPseudo(e.target.value)} onKeyPress={e => e.key === 'Enter' && onSubmit()}
             placeholder="Ton pseudo" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck="false"
-            style={input('#00E5FF')} />
+            style={input(cCyan)} />
         </label>
         <div>
           <div style={{ font: `500 12px ${MONO}`, letterSpacing: '.2em', color: color, marginBottom: 6 }}>TA COULEUR</div>
           <div role="radiogroup" aria-label="Ta couleur" style={{ display: 'flex', gap: 8 }}>
-            {PLAYER_COLORS.map(c => (
+            {B.playerColors.map(c => (
               <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Couleur ${c}`} data-color={c} onClick={() => onColor(c)}
                 style={{
                   flex: 1, height: 34, border: 0, background: c, cursor: 'pointer', ...skew,
@@ -171,9 +188,9 @@ export function ScreenJoin({ code, onCode, pseudo, onPseudo, color, onColor, onS
           </div>
         </div>
         {error && (
-          <div style={{ padding: '8px 12px', border: '1px solid rgba(255,45,149,.5)', background: 'rgba(255,45,149,.08)', color: t.a, font: `500 12px/1.4 ${MONO}` }}>{error}</div>
+          <div style={{ padding: '8px 12px', border: `1px solid ${alpha(t.a, 0.5)}`, background: alpha(t.a, 0.08), color: t.a, font: `500 12px/1.4 ${MONO}` }}>{error}</div>
         )}
-        <SkewBtn bg={t.a} color="#fff" onClick={onSubmit} disabled={connecting} style={{ marginTop: 'auto', height: 56 }}>
+        <SkewBtn bg={t.a} color={t.onA} onClick={onSubmit} disabled={connecting} style={{ marginTop: 'auto', height: 56 }}>
           {connecting ? 'CONNEXION…' : 'ENTRER EN SCÈNE ›››'}
         </SkewBtn>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 20 }}>
@@ -192,30 +209,32 @@ export function ScreenJoin({ code, onCode, pseudo, onPseudo, color, onColor, onS
 
 /* ── Attente (avant la partie et entre les chansons) ───────── */
 export function ScreenWaiting({ pseudo, score, players, code, round, title = ['EN', 'ATTENTE'], message, restored }) {
-  const t = BASE;
+  const B = useBrand();
+  const t = B.base;
+  const cyan = t.bars[3];
   return (
     <Shell t={t} name="waiting">
       <Header t={t} right={who(t, pseudo, score)} />
-      <Scene t={t} height="clamp(200px, 32dvh, 300px)" sunSize={210} sunTop={40} sunGradient={BASE_THEME.sun} gridTop={200} gridColor="rgba(244,235,217,.25)">
+      <Scene t={t} height="clamp(200px, 32dvh, 300px)" sunSize={210} sunTop={40} sunGradient={t.sun} gridTop={200} gridColor={alpha(t.fg, 0.25)}>
         <Title t={t}>{title[0]}<br />{title[1]}</Title>
-        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 16 }}><Eq n={16} colors={BASE_THEME.bars} base={1.2} seed={77} height={24} /></div>
+        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 16 }}><Eq n={16} colors={t.bars} base={1.2} seed={77} height={24} /></div>
       </Scene>
       <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
         <div style={{ font: `500 13px/1.5 ${MONO}`, letterSpacing: '.1em' }}>{message || "L'animateur va lancer la partie. Garde les yeux sur le Grand Écran."}</div>
         {restored !== null && restored !== undefined && (
-          <div style={{ font: `500 11px ${MONO}`, letterSpacing: '.15em', color: '#00E5FF' }}>{restored} PTS RESTAURÉS</div>
+          <div style={{ font: `500 11px ${MONO}`, letterSpacing: '.15em', color: cyan }}>{restored} PTS RESTAURÉS</div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '1px solid rgba(244,235,217,.2)', paddingBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${alpha(t.fg, 0.2)}`, paddingBottom: 8 }}>
           <span style={{ font: `500 12px ${MONO}`, letterSpacing: '.2em' }}>JOUEURS CONNECTÉS</span>
-          <span style={{ font: `italic 800 28px ${TEKTUR}`, color: '#00E5FF' }}>{players.length}</span>
+          <span style={{ font: `italic 800 28px ${TEKTUR}`, color: cyan }}>{players.length}</span>
         </div>
         <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden' }}>
           <PlayerGrid players={players.slice(0, 10)} />
-          {players.length > 10 && <div style={{ font: `500 12px ${MONO}`, letterSpacing: '.15em', color: '#00E5FF', marginTop: 8 }}>+ {players.length - 10} AUTRES JOUEURS</div>}
+          {players.length > 10 && <div style={{ font: `500 12px ${MONO}`, letterSpacing: '.15em', color: cyan, marginTop: 8 }}>+ {players.length - 10} AUTRES JOUEURS</div>}
         </div>
         <RoundPillsRow current={round} />
       </div>
-      <Footer t={t} left={`CODE · ${(code || '').toUpperCase()}`} right="● LIVE" rightColor="#00E5FF" />
+      <Footer t={t} left={`CODE · ${(code || '').toUpperCase()}`} right="● LIVE" rightColor={cyan} />
     </Shell>
   );
 }
@@ -225,7 +244,9 @@ export function ScreenGame({
   round, pseudo, score, seconds, total, active, theme, status, statusLabel, musicCut,
   optionCount, choice, onChoose, title, onTitle, artist, onArtist, onSubmit, eliminated, hint,
 }) {
-  const t = phoneTheme(round);
+  const B = useBrand();
+  const t = phoneTheme(B, round);
+  const MIC_CHOICES = B.mics;
   const pct = total > 0 ? Math.round((100 * seconds) / total) : 0;
   const isQuiz = round === 1;
   const dur = `${ROUND_CONFIG[round].seconds} S`;
@@ -295,7 +316,9 @@ export function ScreenGame({
 
 /* ── Réponse envoyée, en attente de la révélation ──────────── */
 export function ScreenSent({ round, pseudo, score, answer, choiceIndex }) {
-  const t = phoneTheme(round);
+  const B = useBrand();
+  const t = phoneTheme(B, round);
+  const MIC_CHOICES = B.mics;
   const mic = choiceIndex !== null && choiceIndex !== undefined ? MIC_CHOICES[choiceIndex] : null;
   return (
     <Shell t={t} name="sent">
@@ -333,8 +356,9 @@ export function ScreenSent({ round, pseudo, score, answer, choiceIndex }) {
 
 /* ── Révélation : reste dans la DA de la manche, ni classement ni bouton ──────── */
 export function ScreenReveal({ round, pseudo, score, outcome, points, label, sub, correct, mine, bonuses }) {
-  const t = phoneTheme(round);
-  const color = RESULT_COLORS[outcome];
+  const B = useBrand();
+  const t = phoneTheme(B, round);
+  const color = B.result[outcome];
   const mark = outcome === 'parfait' ? '✓' : outcome === 'partiel' ? '≈' : '✕';
   return (
     <Shell t={t} name="reveal">
@@ -368,13 +392,14 @@ export function ScreenReveal({ round, pseudo, score, outcome, points, label, sub
   );
 }
 
-const Swatch = ({ color, size = 28, text, bg = '#0E0B1F' }) => (
+const Swatch = ({ color, size = 28, text, bg }) => (
   <span style={{ width: size, height: size, flex: '0 0 auto', background: color || '#888', color: bg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', font: `800 ${Math.round(size * 0.42)}px ${TEKTUR}` }}>{text}</span>
 );
 
 /* ── Classement de fin de manche (dans la DA de la manche, sans bouton) ─────── */
 export function ScreenRanking({ round, pseudo, score, ranking }) {
-  const t = phoneTheme(round);
+  const B = useBrand();
+  const t = phoneTheme(B, round);
   const rows = (ranking || []).map((r, i) => ({ ...r, rank: i + 1 }));
   const top = rows.slice(0, 6);
   const me = rows.find(r => r.pseudo === pseudo);
@@ -409,7 +434,8 @@ export function ScreenRanking({ round, pseudo, score, ranking }) {
 
 /* ── Podium final : le défilement n'existe que sur cet écran ─────────────── */
 export function ScreenPodium({ pseudo, ranking, onReplay }) {
-  const t = BASE;
+  const B = useBrand();
+  const t = B.base;
   const rows = (ranking || []).map((r, i) => ({ ...r, rank: i + 1 }));
   const me = rows.find(r => r.pseudo === pseudo);
   const top3 = rows.slice(0, 3);
@@ -418,20 +444,20 @@ export function ScreenPodium({ pseudo, ranking, onReplay }) {
   React.useEffect(() => { if (me && me.rank > 3 && meRef.current) meRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [me && me.rank]);
   const steps = [
     { p: top3[1], rank: 2, h: 100, bg: t.b, fg: t.bg },
-    { p: top3[0], rank: 1, h: 142, bg: t.a, fg: '#fff' },
+    { p: top3[0], rank: 1, h: 142, bg: t.a, fg: t.onA },
     { p: top3[2], rank: 3, h: 74, bg: t.fg, fg: t.bg },
   ];
   return (
     <Shell t={t} scroll name="podium">
       <Header t={t} right="FIN DE PARTIE" />
-      <Scene t={t} height={190} sunSize={140} sunTop={12} sunGradient={BASE_THEME.sun} gridTop={110} gridColor="rgba(244,235,217,.25)">
+      <Scene t={t} height={190} sunSize={140} sunTop={12} sunGradient={t.sun} gridTop={110} gridColor={alpha(t.fg, 0.25)}>
         <Title t={t} bottom={14} size={46}>PODIUM</Title>
       </Scene>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '18px 16px 0' }}>
         {steps.map(({ p, rank, h, bg, fg }) => (
           <div key={rank} data-podium-rank={rank} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
             <div style={{ textAlign: 'center', marginBottom: 6 }}>
-              {p && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}><Swatch color={p.color} size={rank === 1 ? 32 : 26} /></div>}
+              {p && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}><Swatch color={p.color} size={rank === 1 ? 32 : 26} bg={t.bg} /></div>}
               <div style={{ font: `800 ${rank === 1 ? 16 : 13}px/1.1 ${TEKTUR}`, wordBreak: 'break-word' }}>{p ? p.pseudo : '—'}</div>
               <div style={{ font: `500 11px ${MONO}`, color: t.b, marginTop: 2 }}>{p ? `${p.score || 0} PTS` : ''}</div>
             </div>
@@ -463,7 +489,7 @@ export function ScreenPodium({ pseudo, ranking, onReplay }) {
             }}>
               <span style={{ font: `italic 800 22px ${TEKTUR}`, color: t.b }}>{r.rank}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <Swatch color={r.color} size={18} />
+                <Swatch color={r.color} size={18} bg={t.bg} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.pseudo}</span>
               </span>
               <span>{r.score || 0}</span>

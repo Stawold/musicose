@@ -17,7 +17,7 @@ export default {
   loadFonts: null,
 
   base: {
-    bg: '#0E0B1F', fg: '#F4EBD9', a: '#FF2E93', b: '#FFC933',
+    bg: '#0E0B1F', fg: '#F4EBD9', a: '#FF2E93', b: '#FFC933', onA: '#FFFFFF',
     grid: 'rgba(244,235,217,.22)', sun: 'linear-gradient(#FFC933,#FF5A4E 45%,#FF2E93 70%,#00E5FF)',
     bars: ['#FFC933', '#FF5A4E', '#FF2E93', '#00E5FF'],
   },
