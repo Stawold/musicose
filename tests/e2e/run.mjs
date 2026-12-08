@@ -4,6 +4,8 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { createServer } from 'vite';
+import { getBrand } from '../../src/brands/index.js';
+import { PLAYER_COLORS, mapPlayerColor } from '../../src/gameLogic.js';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -11,6 +13,9 @@ try { playwright = require('playwright'); }
 catch { playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
 const { chromium } = playwright;
 
+// Habillage joué : BRAND=ose (défaut), client-test, byresta…   Ex. : BRAND=byresta npm run test:e2e
+const BRAND = process.env.BRAND || 'ose';
+const BR = getBrand(BRAND);
 const PORT = 5199;
 const BASE = `http://localhost:${PORT}`;
 const results = [];
@@ -60,20 +65,27 @@ try {
   await host.goto(BASE);
   await host.getByPlaceholder('Mot de passe').fill('melbose');
   await host.getByRole('button', { name: 'Valider' }).click();
+  await host.waitForSelector('text=/POUR QUI/i');
+  check('régie : la question « Pour qui ? » propose chaque habillage', await host.locator('[data-brand-choice]').count() >= 2 && await host.locator(`[data-brand-choice="${BRAND}"]`).count() === 1);
+  await host.locator(`[data-brand-choice="${BRAND}"]`).click();
+  await host.getByRole('button', { name: /COMMENCER/i }).click();
   const codeText = await host.locator('text=/CODE · OSE-/').first().textContent();
   const CODE = codeText.match(/OSE-\w+/)[0];
-  console.log(`\nPartie ${CODE}  (kvdb.io simulé hors service)`);
+  console.log(`\nPartie ${CODE}  (habillage : ${BRAND}, kvdb.io simulé hors service)`);
+  check('régie : toujours aux couleurs Ose (aucun habillage client)', await host.locator('[data-brand]').count() === 0);
   await host.waitForSelector('text=/CHANSON 1\\/15/');
 
   // ── Grand écran ────────────────────────────────────────────
   const ge = await context.newPage();
   await ge.setViewportSize({ width: 1280, height: 720 });
   watch(ge, 'grand-ecran');
-  await ge.goto(`${BASE}/?screen=grand-ecran&code=${CODE}`);
+  await ge.goto(`${BASE}/?screen=grand-ecran&code=${CODE}${BRAND === 'ose' ? '' : `&brand=${BRAND}`}`);
   await ge.waitForSelector(`text=${CODE}`);
 
   // ── Téléphones ─────────────────────────────────────────────
-  const COLORS = { Alice: '#FF2E93', Bob: '#00E5FF', Cleo: '#2FD27A' };
+  const OSE_COLORS = { Alice: '#FF2E93', Bob: '#00E5FF', Cleo: '#2FD27A' };   // choisies sur l'écran de connexion Ose
+  // dans la partie, chaque couleur prend le même rang dans la palette de l'habillage
+  const COLORS = Object.fromEntries(Object.entries(OSE_COLORS).map(([k, c]) => [k, mapPlayerColor(c, BR.playerColors, [PLAYER_COLORS])]));
   const makePlayer = async (pseudo, sid) => {
     const p = await context.newPage();
     await p.setViewportSize({ width: 390, height: 850 });
@@ -89,7 +101,7 @@ try {
     await p.addInitScript(([pseudo, sid, code, color]) => {
       localStorage.setItem('musicose_mode', 'player');
       localStorage.setItem('musicose_session', JSON.stringify({ sessionId: sid, pseudo, gameCode: code, avatarColor: color }));
-    }, [pseudo, sid, CODE, COLORS[pseudo]]);
+    }, [pseudo, sid, CODE, OSE_COLORS[pseudo]]);
     await p.goto(BASE);
     if (pseudo === 'Alice') {
       await shot(p, 'tel-connexion');
@@ -103,9 +115,11 @@ try {
       check('téléphone : la connexion tient aussi sur un petit écran (375×667)', f2.clipped <= 1 && f2.btnBottom <= f2.h && f2.docScroll <= 1, JSON.stringify(f2));
       await p.setViewportSize({ width: 390, height: 850 });
     }
-    check(`téléphone ${pseudo} : couleur choisie pré-sélectionnée parmi 8`, await p.locator('[role="radio"]').count() === 8 && (await p.locator(`[role="radio"][data-color="${COLORS[pseudo]}"]`).getAttribute('aria-checked')) === 'true');
+    check(`téléphone ${pseudo} : couleur choisie pré-sélectionnée parmi 8`, await p.locator('[role="radio"]').count() === 8 && (await p.locator(`[role="radio"][data-color="${OSE_COLORS[pseudo]}"]`).getAttribute('aria-checked')) === 'true');
     await p.getByRole('button', { name: /ENTRER EN SCÈNE/ }).click();
     await p.waitForSelector('text=JOUEURS CONNECTÉS');
+    await p.waitForSelector(`[data-brand="${BRAND}"]`);
+    check(`téléphone ${pseudo} : habillage « ${BRAND} » appliqué après la connexion`, (await p.evaluate(() => getComputedStyle(document.querySelector('[data-brand]')).getPropertyValue('--brand-primary').trim().toLowerCase())) === BR.base.a.toLowerCase(), BR.base.a);
     return p;
   };
   const alice = await makePlayer('Alice', 'sid-a');
@@ -126,7 +140,9 @@ try {
   const qrUrl = await ge.locator('svg[data-url]').first().getAttribute('data-url');
   check('salle d’attente : QR code présent, il contient le lien de la partie', qrUrl && qrUrl.includes(`?join=${CODE}`), String(qrUrl));
   const dancing = await ge.evaluate(() => document.getAnimations().filter(a => a.animationName === 'ge-dance').length);
-  check('salle d’attente : logo Music’Ose animé (9 lettres qui dansent)', dancing === 9, String(dancing));
+  if (BR.logo.image) check('salle d’attente : logo du client affiché', await ge.locator(`img[src="${BR.logo.image}"]`).count() >= 1);
+  else check('salle d’attente : logo Music’Ose animé (9 lettres qui dansent)', dancing === 9, String(dancing));
+  check('grand écran : habillage appliqué (variables CSS et nom du client)', (await ge.evaluate(() => getComputedStyle(document.querySelector('[data-brand]')).getPropertyValue('--brand-primary').trim().toLowerCase())) === BR.base.a.toLowerCase() && (BRAND === 'ose' || lobbyText.toUpperCase().includes(BR.wordmark.toUpperCase())), lobbyText.slice(0, 200));
   const codeBox = await ge.evaluate(() => { const el = [...document.querySelectorAll('div')].find(d => /^OSE-\w{4}$/.test(d.textContent) && d.children.length === 0); const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
   check('salle d’attente : code en très grand', codeBox.h > 60 && codeBox.w > 300, JSON.stringify(codeBox));
   const geChips = await ge.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-player]')].map(el => [el.dataset.player, el.dataset.color])));
@@ -238,7 +254,7 @@ try {
   const revText = (await alice.locator('body').innerText()).replace(/\s+/g, ' ');
   check('téléphone : la révélation montre le résultat, les points gagnés et la bonne réponse (une seule fois)', /BONNE RÉPONSE/.test(revText) && /\+2/.test(revText) && /C'ÉTAIT/.test(revText) && (revText.match(/TITRE 1/g) || []).length === 1, revText.slice(0, 350));
   check('téléphone : pas de classement ni de bouton « continuer » sur la révélation', !/CLASSEMENT/.test(revText) && await alice.getByRole('button', { name: /CONTINUER/i }).count() === 0);
-  check('téléphone : la révélation reste dans la DA de la manche 1 (fond marine)', (await alice.evaluate(() => getComputedStyle(document.querySelector('[data-screen="reveal"]')).backgroundColor)) === 'rgb(27, 42, 107)');
+  check('téléphone : la révélation reste dans la DA de la manche 1 (fond de l’habillage)', (await alice.evaluate(() => getComputedStyle(document.querySelector('[data-screen="reveal"]')).backgroundColor)) === `rgb(${[1, 3, 5].map(i => parseInt(BR.phone[1].bg.slice(i, i + 2), 16)).join(', ')})`);
   check('téléphone Bob : résultat « raté » sans classement', /RATÉ/.test(await bob.locator('body').innerText()) && !/CLASSEMENT/.test(await bob.locator('body').innerText()));
   check('révélation : numéro de question toujours visible', /QUESTION 01\/15 · TOTAL 01\/65/.test((await ge.locator('body').innerText()).replace(/\s+/g, ' ')));
   let s = await scores();
@@ -442,6 +458,8 @@ try {
   watch(dana, 'Dana');
   await dana.addInitScript(() => localStorage.clear());   // téléphone tout neuf
   await dana.goto(qrUrl);
+  check('QR code : le lien porte l’habillage' + ` (${BRAND})`, BRAND === 'ose' ? !qrUrl.includes('brand=') : qrUrl.includes(`brand=${BRAND}`), qrUrl);
+  check('QR code : l’écran de connexion est déjà à l’habillage', await dana.locator(`[data-brand="${BRAND}"]`).count() === 1);
   check('QR code : le code de la partie est déjà rempli', (await dana.getByPlaceholder('OSE-XXXX').inputValue()) === CODE);
   await dana.getByPlaceholder('Ton pseudo').fill('Dana');
   await dana.getByRole('button', { name: /ENTRER EN SCÈNE/ }).click();

@@ -36,6 +36,16 @@ Les chansons doivent être **dans l'ordre du jeu** (15 + 15 + 25 + 10) :
 - `theme` (manche 2, facultatif) : affiché aux joueurs à la place de l'artiste. Si absent, l'artiste est affiché.
 - La régie affiche `⚠ n/65 CHANSONS` si la playlist n'a pas exactement 65 chansons.
 
+## Habillages (« Pour qui ? »)
+
+À la création de la session, la régie demande **Pour qui ?** : Ose Agence ou un client. Le choix est gardé pour toute la session : les téléphones et le grand écran prennent automatiquement les couleurs, le logo et les polices du client (le QR code porte `&brand=<id>`, et la régie confirme l'habillage à chaque connexion, reconnexions comprises). La console hôte reste aux couleurs Ose. Sans choix : Ose. Playlists, manches, règles, points, minuteurs et correction ne changent pas.
+
+Habillages disponibles : `ose` (défaut), `client-test` (couleurs de test) et `byresta` (rouge / blanc / noir, Oswald + Roboto, logo du site byresta.com).
+
+**Ajouter un client** : copier `src/brands/clientTest.js` en `src/brands/<client>.js`, changer l'identifiant, les noms, les 4 couleurs de `palette` (bg, fg, primary, secondary : hexadécimal à 6 chiffres), les polices (`npm i @fontsource/<police>` puis `loadFonts`) et le logo (`public/brands/<client>/`), puis l'ajouter dans `DEFS` de `src/brands/index.js`. Les ambiances de chaque manche en sont déduites (motifs et animations inchangés) ; on peut remplacer une couleur à la main avec `rounds` / `phone`. Bandeaux affichés : « NOM DU CLIENT & MUSIC'OSE ».
+
+Tester un habillage : `BRAND=<id> npm run test:e2e` (partie complète) ; captures : `BRAND=<id> SHOTS_DIR=... npm run test:visual`.
+
 ## Tests
 
 ```bash

@@ -2,12 +2,19 @@ import React, { useState, useEffect, useRef } from "react";
 import { Peer } from "peerjs";
 import { Stars } from "./components/MoUI";
 import { peerConfig } from "./peerConfig";
-import { isGameCode, peerIdFromCode, progressForIndex, ROUND_CONFIG } from "./gameLogic";
+import { isGameCode, peerIdFromCode, progressForIndex, ROUND_CONFIG, parseBrandParam } from "./gameLogic";
+import { BrandProvider } from "./brands/BrandProvider";
 import useWakeLock from "./useWakeLock";
 import { ScreenRound, ScreenTransition, ScreenLobby, ScreenHome, ScreenReveal, ScreenStandings, ScreenPodium, TransitionOverlay } from "./components/RoundScreens";
 import "./styles/tokens.css";
 
 export default function GrandEcran() {
+  // Habillage de la session : indiqué dans le lien du grand écran, confirmé par la régie à la connexion
+  const [brandId, setBrandId] = useState(() => parseBrandParam(window.location.search));
+  return <BrandProvider brandId={brandId}><GrandEcranScreen onBrand={setBrandId} /></BrandProvider>;
+}
+
+function GrandEcranScreen({ onBrand }) {
   const [status, setStatus] = useState("connecting"); // connecting | connected | error
   const [phase, setPhase] = useState("lobby");
   const [shortCode, setShortCode] = useState(null);
@@ -95,6 +102,9 @@ export default function GrandEcran() {
 
       connection.on("data", (data) => {
         switch (data.type) {
+          case "welcome":
+            if (data.brand) onBrand(data.brand);
+            break;
           case "lobbyState":
             if (data.shortCode) setShortCode(data.shortCode);
             setPlayers(data.players || []);

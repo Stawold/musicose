@@ -5,11 +5,12 @@ import { peerConfig } from "./peerConfig";
 import "./styles/tokens.css";
 
 import {
-  ROUND_NAMES as roundNames, MIC_CHOICES, isCorrect, isArtistCorrect, isGameCode, peerIdFromCode, parseJoinCode, normalizePlayerColor, DEFAULT_PLAYER_COLOR,
+  ROUND_NAMES as roundNames, MIC_CHOICES, isCorrect, isArtistCorrect, isGameCode, peerIdFromCode, parseJoinCode, parseBrandParam, mapPlayerColor, normalizePlayerColor, DEFAULT_PLAYER_COLOR,
 } from "./gameLogic";
 import MicIcon from "./components/MicIcon";
 import { ScreenJoin, ScreenWaiting, ScreenGame, ScreenSent, ScreenReveal, ScreenRanking, ScreenPodium } from "./components/PhoneScreens";
 import useWakeLock from "./useWakeLock";
+import { BrandProvider, useBrand } from "./brands/BrandProvider";
 
 const generateSessionId = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
@@ -35,6 +36,13 @@ const getAvatarInputColor = (color) => {
 };
 
 export default function Player({ onResetMode }) {
+  // Habillage de la session : connu par le QR code (?brand=), sinon Ose jusqu'à la connexion, puis confirmé par la régie
+  const [brandId, setBrandId] = useState(() => parseBrandParam(window.location.search));
+  return <BrandProvider brandId={brandId}><PlayerScreen onResetMode={onResetMode} setBrandId={setBrandId} /></BrandProvider>;
+}
+
+function PlayerScreen({ onResetMode, setBrandId }) {
+  const brand = useBrand();
   const joinFromUrl = useRef(parseJoinCode(window.location.search));
   const [joinStep, setJoinStep] = useState("pseudo");
   const [pseudoInput, setPseudoInput] = useState("");
@@ -72,6 +80,11 @@ export default function Player({ onResetMode }) {
   const [lobbyPlayers, setLobbyPlayers] = useState([]);   // joueurs connectés { pseudo, color } (écran d'attente)
   const [status, setStatus] = useState(null);             // { answered, total, alive } : « 4 ont déjà répondu », « 11/16 en lice »
   const [lastPoints, setLastPoints] = useState(0);        // points gagnés sur la chanson
+
+  // La couleur choisie suit la palette de l'habillage (même rang quand on change d'habillage)
+  useEffect(() => {
+    setAvatarColor(c => mapPlayerColor(c, brand.playerColors));
+  }, [brand.id]);
 
   // Écran du téléphone maintenu allumé pendant toute la partie (pause, attente, classement…)
   useWakeLock(joinStep === "joined");
@@ -164,7 +177,9 @@ export default function Player({ onResetMode }) {
         });
 
         connection.on("data", (data) => {
-          if (data.type === "lobbyPlayers") {
+          if (data.type === "welcome") {
+            if (data.brand) setBrandId(data.brand);
+          } else if (data.type === "lobbyPlayers") {
             setLobbyPlayers((data.players || []).map(pl => ({ pseudo: pl.pseudo, color: pl.color })));
           } else if (data.type === "statusUpdate") {
             setStatus(data.status || null);

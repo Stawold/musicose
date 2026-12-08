@@ -5,16 +5,27 @@ import { peerConfig } from "./peerConfig";
 import "./styles/tokens.css";
 
 import {
-  ROUND_NAMES as roundNames, ROUND_CONFIG, TOTAL_SONGS, MIC_CHOICES,
+  ROUND_NAMES as roundNames, ROUND_CONFIG, TOTAL_SONGS,
   roundForIndex, isEndOfRound, isRoundStart, isCorrect, isArtistCorrect,
   scoreTextAnswer, round3BonusForPosition, scoreChoiceRound,
   buildOptions, themeFor, adjustedScores, POINTS,
-  generateGameCode, peerIdFromCode, normalizePlayerColor,
+  generateGameCode, peerIdFromCode, mapPlayerColor,
 } from "./gameLogic";
 import MicIcon from "./components/MicIcon";
+import { getBrand, listBrands, DEFAULT_BRAND_ID } from "./brands/index.js";
+
+const LAST_BRAND_KEY = "musicose_last_brand";
+const readLastBrand = () => { try { const b = localStorage.getItem(LAST_BRAND_KEY); return listBrands().some(x => x.id === b) ? b : DEFAULT_BRAND_ID; } catch (e) { return DEFAULT_BRAND_ID; } };
 
 export default function Host() {
   const [authenticated, setAuthenticated] = useState(false);
+  // « Pour qui ? » : habillage de la session (téléphones + grand écran). La console hôte reste aux couleurs Ose.
+  const [brandId, setBrandId] = useState(null);        // null tant que l'hôte n'a pas choisi
+  const [brandPick, setBrandPick] = useState(readLastBrand);
+  const brandIdRef = useRef(DEFAULT_BRAND_ID);
+  brandIdRef.current = brandId || DEFAULT_BRAND_ID;
+  const sessionBrand = getBrand(brandId || DEFAULT_BRAND_ID);
+  const playerColor = (c) => mapPlayerColor(c, getBrand(brandIdRef.current).playerColors);
   const [passwordInput, setPasswordInput] = useState("");
   const [connections, setConnections] = useState([]);
   const [peer, setPeer] = useState(null);
@@ -248,7 +259,7 @@ export default function Host() {
   };
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || !brandId) return;
 
     let currentPeer = null;
     const boot = (attempt) => {
@@ -285,7 +296,7 @@ export default function Host() {
           setGeConnections(prev => prev.filter(c => c !== conn));
         });
 
-        conn.on("open", () => conn.send({ type: "welcome", message: "Bienvenue sur Music'Ose !" }));
+        conn.on("open", () => conn.send({ type: "welcome", message: "Bienvenue sur Music'Ose !", brand: brandIdRef.current }));
 
         conn.on("data", (data) => {
           try {
@@ -320,7 +331,7 @@ export default function Host() {
               if (existingPlayer) {
                 setPlayers(prev => ({
                   ...prev,
-                  [sessionId]: { ...prev[sessionId], peerId: conn.peer, color: normalizePlayerColor(data.color) },
+                  [sessionId]: { ...prev[sessionId], peerId: conn.peer, color: playerColor(data.color) },
                 }));
                 conn.send({
                   type: "sessionRestored",
@@ -335,7 +346,7 @@ export default function Host() {
                       ...prev,
                       [sessionId]: {
                         pseudo: savedScore.pseudo || data.pseudo,
-                        color: normalizePlayerColor(data.color),
+                        color: playerColor(data.color),
                         scorePerRound: savedScore.scorePerRound || [0, 0, 0, 0],
                         totalScore: savedScore.totalScore || 0,
                         activeRound4: true,
@@ -352,7 +363,7 @@ export default function Host() {
                       ...prev,
                       [sessionId]: {
                         pseudo: data.pseudo,
-                        color: normalizePlayerColor(data.color),                        scorePerRound: [0, 0, 0, 0],
+                        color: playerColor(data.color),                        scorePerRound: [0, 0, 0, 0],
                         totalScore: 0,
                         activeRound4: true,
                         peerId: conn.peer,
@@ -463,7 +474,7 @@ export default function Host() {
     return () => {
       if (currentPeer) currentPeer.destroy();
     };
-  }, [authenticated]);
+  }, [authenticated, brandId]);
 
   useEffect(() => {
     if (secondsLeft > 0 && isCounting) {
@@ -702,6 +713,48 @@ export default function Host() {
     );
   }
 
+  // ── « POUR QUI ? » : choix de l'habillage, avant de créer la session ──
+  if (!brandId) {
+    return (
+      <div className="mo-app" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        <Stars />
+        <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', width: '100%', maxWidth: 460, padding: '0 20px' }}>
+          <Panel style={{ padding: 32 }}>
+            <Eyebrow style={{ color: 'var(--mo-cyan)' }}>Pour qui ?</Eyebrow>
+            <p style={{ marginTop: 12, marginBottom: 20, color: 'var(--mo-ink-dim)', fontSize: 14 }}>
+              Les téléphones et le grand écran prendront les couleurs choisies. La régie reste aux couleurs Ose.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+              {listBrands().map(b => (
+                <button
+                  key={b.id}
+                  type="button"
+                  data-brand-choice={b.id}
+                  aria-pressed={brandPick === b.id}
+                  onClick={() => setBrandPick(b.id)}
+                  className="mo-display"
+                  style={{
+                    padding: '12px 16px', borderRadius: 10, cursor: 'pointer', fontSize: 15,
+                    background: brandPick === b.id ? 'rgba(255,255,255,0.12)' : 'transparent',
+                    color: 'var(--mo-ink)', border: `2px solid ${brandPick === b.id ? 'var(--mo-cyan)' : 'var(--mo-line)'}`,
+                  }}
+                >
+                  {b.id === DEFAULT_BRAND_ID ? "OSE AGENCE" : b.label.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <Btn variant="cyan" style={{ width: '100%' }} onClick={() => {
+              try { localStorage.setItem(LAST_BRAND_KEY, brandPick); } catch (e) { /* ignore */ }
+              setBrandId(brandPick);
+            }}>
+              Commencer
+            </Btn>
+          </Panel>
+        </div>
+      </div>
+    );
+  }
+
   // ── RÉGIE HÔTE ────────────────────────────────────────────
   const waveformProgress = totalSeconds > 0 ? 1 - (secondsLeft / totalSeconds) : 0;
 
@@ -712,7 +765,7 @@ export default function Host() {
 
   const getResponsePalette = (r) => {
     if (r.choiceIndex !== undefined) {
-      const mic = MIC_CHOICES[r.choiceIndex];
+      const mic = sessionBrand.mics[r.choiceIndex];
       if (r.points === undefined) return { c: mic.color, label: `CHOIX ${mic.letter}` };
       return r.correct ? { c: 'var(--mo-cyan)', label: 'BONNE RÉPONSE' } : { c: 'rgba(255,255,255,0.15)', label: 'RATÉ' };
     }
@@ -750,6 +803,7 @@ export default function Host() {
             </span>
           )}
           {shortCode && <Chip>CODE · {shortCode}</Chip>}
+          <Chip>POUR · {sessionBrand.label.toUpperCase()}</Chip>
           <Chip>{Object.keys(players).length} JOUEUR·SES</Chip>
           {playlist && playlist.songs && playlist.songs.length !== TOTAL_SONGS && (
             <span title={`Le jeu attend ${TOTAL_SONGS} chansons (15 + 15 + 25 + 10)`} style={{ fontFamily: 'var(--mo-font-mono)', fontSize: 11, color: 'var(--mo-gold)' }}>
@@ -773,7 +827,7 @@ export default function Host() {
             variant="cyan"
             disabled={!shortCode}
             onClick={() => {
-              const url = `${window.location.origin}${window.location.pathname}?screen=grand-ecran&code=${shortCode}`;
+              const url = `${window.location.origin}${window.location.pathname}?screen=grand-ecran&code=${shortCode}${brandId && brandId !== DEFAULT_BRAND_ID ? `&brand=${encodeURIComponent(brandId)}` : ""}`;
               window.open(url, '_blank');
             }}
             style={{ fontSize: 12, padding: '8px 16px' }}
@@ -913,7 +967,7 @@ export default function Host() {
             {currentRound === 1 && roundOptions && (
               <div style={{ width: '100%', maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {roundOptions.options.map((o, i) => {
-                  const mic = MIC_CHOICES[i];
+                  const mic = sessionBrand.mics[i];
                   const isRight = i === roundOptions.correctIndex;
                   const votes = responses.filter(r => r.choiceIndex === i).length;
                   return (
